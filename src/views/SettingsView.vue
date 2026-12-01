@@ -187,7 +187,8 @@ function clearData() {
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--card);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
 }
 
 .block h2 {
@@ -204,7 +205,7 @@ function clearData() {
 }
 
 .hint-accent {
-  color: var(--accent);
+  color: var(--danger); /* 数据丢失警告，用 danger 不用 accent */
 }
 
 .row {
@@ -280,7 +281,7 @@ button.danger:hover {
 }
 
 .message {
-  color: var(--accent);
+  color: var(--fg);
   font-weight: 600;
 }
 

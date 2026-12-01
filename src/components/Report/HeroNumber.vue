@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 报告页模块 1（§7 决策 4）：大数字「能自由支配 = XX 天」，占满第一屏。
-// 强调色只允许用在这一个数字上；口径小字是 §16.1 的硬要求，必须在大数字正下方。
+// 视觉签名：巨大衬线数字（lining + tabular 防旧式下沉/不齐）+ 无衬线单位，像财报/体检报告。
+// 数字用 --fg 不靠强调色；口径小字是 §16.1 的硬要求，必须在大数字正下方。
 const props = defineProps<{
   freeDays: number // 已取整的 freeDaysEquivalent
   sleep: number // assumptions.sleepHoursPerDay，不许写死
@@ -45,15 +46,20 @@ function fmt(n: number): string {
   font-size: clamp(96px, 26vw, 380px);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--accent); /* §5.1：关键数字用强调色，本步仅此一处 */
+  letter-spacing: -0.02em;
+  color: var(--fg); /* 大数字不用强调色：靠尺寸 + 留白制造冲击，黑数字在白底上更有分量 */
+  /* 视觉签名：衬线数字。lining-nums 防 3/4/7/9 旧式下沉，tabular-nums 保宽度一致 */
+  font-family: ui-serif, Georgia, "Songti SC", "Times New Roman", serif;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* 单位保持无衬线，和衬线数字形成对比，更像报告排版 */
 .unit {
   font-size: clamp(40px, 9vw, 96px);
   font-weight: 500;
   line-height: 1;
   color: var(--muted);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
 }
 
 /* §16.1：口径标注，不能藏、不能小到看不见。可读宽度与文案一致，都是 600px */

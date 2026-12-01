@@ -340,15 +340,15 @@ onUnmounted(() => {
   transform: rotate(180deg);
 }
 
-/* 末行「剩下的空白」：label + value 用强调色加粗 */
+/* 末行「剩下的空白」：用主色加粗（靠 `=` 标记 + 加粗 + 换行布局区分，不占用强调色） */
 .is-free .label,
 .is-free .value {
-  color: var(--accent);
+  color: var(--fg);
   font-weight: 600;
 }
 
 .is-free .marker {
-  color: var(--accent);
+  color: var(--fg);
   font-weight: 600;
 }
 

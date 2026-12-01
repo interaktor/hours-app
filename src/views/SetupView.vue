@@ -121,13 +121,6 @@ const weekDisplay = computed(() => {
 </template>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 20px;
-}
-
 .field {
   display: flex;
   align-items: center;
@@ -177,7 +170,7 @@ const weekDisplay = computed(() => {
 
 .week-display {
   color: var(--muted);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--line);
   padding-left: 10px;
   margin-bottom: 16px;
 }

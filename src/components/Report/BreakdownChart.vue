@@ -69,7 +69,7 @@ function fmtPct(p: number): string {
       </li>
     </ul>
 
-    <!-- 剩下的空白：直接对应第一屏大数字，用强调色 -->
+    <!-- 剩下的空白：直接对应第一屏大数字；色块用强调色，文字用主色 -->
     <div class="free-row">
       <span class="swatch free-swatch" />
       <span class="name">剩下的空白</span>
@@ -147,7 +147,7 @@ function fmtPct(p: number): string {
 }
 
 .free-value {
-  color: var(--accent);
+  color: var(--fg);
   font-weight: 600;
 }
 

@@ -79,7 +79,7 @@ function fmtGain(n: number): string {
         已经降到 0 了 —— 这是你能拿回的全部时间
       </template>
       <template v-else>
-        把每天刷手机降到 0，你能多出 <span class="gain">{{ fmtGain(gainDays) }} 天</span>
+        把每天刷手机降到 0，你能多出 <span class="gain"><span class="gain-num">{{ fmtGain(gainDays) }}</span> 天</span>
       </template>
     </p>
   </section>
@@ -168,7 +168,14 @@ function fmtGain(n: number): string {
 }
 
 .gain {
+  color: var(--fg); /* 整句文字保持主色，只有数字用强调色 */
+  font-weight: 600;
+}
+
+/* 传播点数字：合理的第四处强调色 */
+.gain-num {
   color: var(--accent);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 </style>
