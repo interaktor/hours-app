@@ -120,14 +120,33 @@ function toggleBasis(key: string) {
   else s.add(key)
 }
 
+// —— 整块验算清单折叠（8 行信息过载，手机一屏一件事；不删内容只折叠）——
+// 桌面(>640px)默认展开、手机(<=640px)默认收起；用户手动点过后本次会话记住，不被转屏覆盖。不写 localStorage。
+const userToggled = ref(false)
+const calcOpen = ref(
+  typeof window === 'undefined' ? true : !window.matchMedia('(max-width: 640px)').matches,
+)
+
+function toggleCalc() {
+  calcOpen.value = !calcOpen.value
+  userToggled.value = true
+}
+
 let mql: MediaQueryList | null = null
 function onMediaChange(e: MediaQueryListEvent) {
   isMobile.value = e.matches
+  // 用户没手动点过时，转屏跟着切默认；点过就尊重他的选择，不被 resize 覆盖
+  if (!userToggled.value) {
+    calcOpen.value = !e.matches
+  }
 }
 
 onMounted(() => {
   mql = window.matchMedia('(max-width: 640px)')
   isMobile.value = mql.matches
+  if (!userToggled.value) {
+    calcOpen.value = !mql.matches
+  }
   mql.addEventListener('change', onMediaChange)
 })
 
@@ -138,6 +157,11 @@ onUnmounted(() => {
 
 <template>
   <section class="calc-list">
+    <button class="calc-toggle" type="button" @click="toggleCalc">
+      {{ calcOpen ? '详细验算' : '查看详细验算' }}
+      <span class="caret">{{ calcOpen ? '▴' : '▾' }}</span>
+    </button>
+    <div v-show="calcOpen" class="calc-body">
     <div
       v-for="line in lines"
       :key="line.key"
@@ -187,6 +211,7 @@ onUnmounted(() => {
       <div v-if="line.basis && showBasis(line.key)" class="basis">{{ line.basis }}</div>
       <div v-if="editError && editError.key === line.key" class="edit-error">{{ editError.text }}</div>
     </div>
+    </div>
   </section>
 </template>
 
@@ -196,6 +221,35 @@ onUnmounted(() => {
   max-width: 720px;
   margin: 0 auto;
   padding-top: 8px;
+}
+
+/* 整块折叠头：一条安静的分隔线，不加背景/边框盒；整行可点 */
+.calc-toggle {
+  -webkit-appearance: none;
+  appearance: none; /* 清掉 button 原生 outset 斜面——否则下/右边缘会渲染得更暗更粗 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0; /* 先清零四边默认边框，再单独画上/下两条细线 */
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.calc-toggle:hover {
+  color: var(--fg);
+}
+
+.caret {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .row {
