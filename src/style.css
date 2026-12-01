@@ -1,0 +1,49 @@
+/* §5.1 配色（2026-11-29 定稿）：全站深色 + 单一强调色。
+   所有组件只许写 var(--xxx)，不许写死色值。 */
+:root {
+  --bg: #0a0a0a; /* 页面底色 */
+  --fg: #f5f5f5; /* 主文字 */
+  --muted: #8a8a8a; /* 次要文字、说明、单位、hint */
+  --muted-strong: #b8b8b8; /* 口径小字等需要更高可读性的次要文字（§16.1 防标题党防线） */
+  --line: #1f1f1f; /* 分隔线、边框、表格线（1px 用，不需要显眼） */
+  --track: #2a2a2a; /* 空槽/轨道：比 --line 亮，用于进度类可视化，需显眼 */
+  --accent: #c6f432; /* 强调色：关键数字 / 滑块 / 选中项 / 警戒标记。禁止大面积背景、卡片填充、装饰色块 */
+  --danger: #e5484d; /* 危险操作（清空数据）：红，与强调色严格区分 */
+  --card: #121212; /* 卡片底色：比页面底亮一档，用于表单区块的层级区分 */
+
+  /* BreakdownChart 分类色（§16.1）：冷灰蓝系 = 被别人占用；娱乐暗绿 = 自己花掉 */
+  --cat-sleep: #6b7f8f;
+  --cat-course: #4a6a8a; /* 低饱和蓝，课业 */
+  --cat-commute: #4a4a4a;
+  --cat-meal: #5c5c5c;
+  --cat-study: #3a3a3a;
+  --cat-entertainment: #6b8a1a; /* 强调色降饱和/降亮度的暗绿，与 --accent 同族但明显不同 */
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 内容区最大宽度 720px 水平居中（§5 硬性要求，对所有页面生效） */
+.page {
+  padding: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page a {
+  color: var(--fg);
+}
