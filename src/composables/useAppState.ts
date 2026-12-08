@@ -57,9 +57,35 @@ export const WEEK_TYPE_STUDY_LOAD: Record<WeekType, number> = {
   holiday: 0,
 }
 
-// 默认周计划：整学期都是普通周，保证首开即合法（合计 == totalWeeksInSemester）
-function makeDefaultWeekPlans(count: number): WeekPlan[] {
-  return [{ id: crypto.randomUUID(), type: 'normal', count, studyLoad: WEEK_TYPE_STUDY_LOAD.normal }]
+// 默认给考试周留的周数：新用户第一眼就要看到「复习备考」维度（studyLoad > 0），
+// 否则全是 normal 周 → studyLoad 恒 0 → 复习备考 0h，直接伤害可信度。
+const EXAM_WEEKS_DEFAULT = 4
+
+// 默认周计划：普通周 + 末尾 4 周考试周，合计 == totalWeeks（首开即合法，不被 expandWeekPlans 截断丢段）。
+// totalWeeks <= 4 时没有空间留给考试周，退回单段 normal（避免负数 / 超排）。
+function makeDefaultWeekPlans(total: number): WeekPlan[] {
+  if (total <= EXAM_WEEKS_DEFAULT) {
+    return [{ id: crypto.randomUUID(), type: 'normal', count: total, studyLoad: WEEK_TYPE_STUDY_LOAD.normal }]
+  }
+  return [
+    { id: crypto.randomUUID(), type: 'normal', count: total - EXAM_WEEKS_DEFAULT, studyLoad: WEEK_TYPE_STUDY_LOAD.normal },
+    { id: crypto.randomUUID(), type: 'exam', count: EXAM_WEEKS_DEFAULT, studyLoad: WEEK_TYPE_STUDY_LOAD.exam },
+  ]
+}
+
+// 判断 weekPlans 是否仍是「默认形状」（用户没手动改过）：
+// 只有默认形状才在总周数变化时自动同步，否则不静默覆盖用户排好的周计划。
+function isDefaultWeekPlans(plans: WeekPlan[], total: number): boolean {
+  if (total <= EXAM_WEEKS_DEFAULT) {
+    return plans.length === 1 && plans[0].type === 'normal' && plans[0].count === total
+  }
+  return (
+    plans.length === 2 &&
+    plans[0].type === 'normal' &&
+    plans[0].count === total - EXAM_WEEKS_DEFAULT &&
+    plans[1].type === 'exam' &&
+    plans[1].count === EXAM_WEEKS_DEFAULT
+  )
 }
 
 // 导出：/settings 的「清空数据」用它重置单例；首次 load / 版本不符 / JSON 损坏也复用这一份
@@ -168,16 +194,16 @@ export function useAppState(): AppState {
       if (document.visibilityState === 'hidden') flushSave()
     })
 
-    // totalWeeksInSemester 变化时：若 weekPlans 恰好是「单段 normal 且 count === 旧总周数」，
-    // 同步 count 到新值（保持"全部普通周"语义）；其它情况不动，不静默改用户排好的东西。
+    // totalWeeksInSemester 变化时：若 weekPlans 仍是默认形状（用户没手动改过），
+    // 重建为新总周数对应的默认计划（普通 + 末尾 4 考试周），保证合计始终 == 总周数、不超排。
+    // 用户手动改过（形状不符）则不动，不静默覆盖排好的周计划。
     let prevTotal = singleton.totalWeeksInSemester
     watch(
       () => singleton!.totalWeeksInSemester,
       (newTotal) => {
         if (!isValidTotalWeeks(newTotal)) return // 只对合法新值同步，''/'-' 不污染
-        const plans = singleton!.weekPlans
-        if (plans.length === 1 && plans[0].type === 'normal' && plans[0].count === prevTotal) {
-          plans[0].count = newTotal
+        if (isDefaultWeekPlans(singleton!.weekPlans, prevTotal)) {
+          singleton!.weekPlans = makeDefaultWeekPlans(newTotal)
         }
         prevTotal = newTotal
       },

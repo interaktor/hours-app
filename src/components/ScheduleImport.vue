@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import type { Course, WeekParity } from '../types'
 import { APP_STATE_KEY } from '../composables/useAppState'
 import { parseSchedule, type ParsedCourse } from '../utils/parser'
@@ -45,6 +45,25 @@ const errors = ref<string[]>([])
 const warnings = ref<string[]>([])
 const recognizedCount = ref(0)
 const importError = ref('')
+// 导入成功反馈：显示「已导入 N 门 · M 周 → 查看报告 →」，引导用户立刻看结果
+const lastImport = ref<{ count: number; weeks: number } | null>(null)
+
+// parser 能识别的标准三行格式示例（严格照抄）：供「填入示例课表」一键填充后直接走现有解析流程
+const SAMPLE_SCHEDULE_TEXT = `星期一
+1-2节(1-16周)
+高等数学
+教A101
+星期三
+3-4节(2-18周|双周)
+大学英语
+教B203
+星期五
+5-6节(1-19周)
+体育
+操场`
+
+// 解析失败任一形态（没识别到 / 有错误行）都给灰字兜底引导
+const showParseHelp = computed(() => !!importError.value || errors.value.length > 0)
 
 function toPreview(p: ParsedCourse): PreviewItem {
   return {
@@ -62,6 +81,7 @@ function toPreview(p: ParsedCourse): PreviewItem {
 }
 
 function doParse() {
+  lastImport.value = null // 重新解析时清掉上次的成功反馈
   const result = parseSchedule(rawText.value)
   preview.value = result.courses.map(toPreview)
   errors.value = result.errors
@@ -71,6 +91,12 @@ function doParse() {
     result.courses.length === 0 && result.errors.length === 0
       ? '没识别到课表，确认复制的是表格内容'
       : ''
+}
+
+// 一键填入示例文本并复用现有解析流程：不写新解析逻辑、不自动导入（避免覆盖用户真实课表）
+function fillSampleAndParse() {
+  rawText.value = SAMPLE_SCHEDULE_TEXT
+  doParse()
 }
 
 // 唯一守门：导入前逐条校验，别让 ''/'-'/NaN 流进 courses
@@ -127,6 +153,7 @@ function confirmImport() {
   state.courses = validItems.map(toCourse) // 整体替换（勾选条目），不追加
   state.rawInput = rawText.value // 存原始文本（含 Tab 和空行）
   importError.value = ''
+  lastImport.value = { count: validItems.length, weeks: state.totalWeeksInSemester }
 }
 </script>
 
@@ -138,17 +165,21 @@ function confirmImport() {
     <p class="import-hint">想要更精确？粘贴完整课表可以精确到单双周和考试周</p>
 
     <div v-if="open" class="import-body">
-      <textarea v-model="rawText" rows="8" placeholder="从教务系统复制课表，粘贴到这里"></textarea>
+      <textarea v-model="rawText" rows="8" placeholder="从教务系统复制课表粘贴到这里，或点下方『填入示例课表』看格式"></textarea>
 
-      <button type="button" class="parse-btn" @click="doParse">解析</button>
+      <div class="btn-row">
+        <button type="button" class="parse-btn" @click="doParse">解析</button>
+        <button type="button" class="sample-btn" @click="fillSampleAndParse">填入示例课表</button>
+      </div>
 
       <p v-if="importError" class="import-error">{{ importError }}</p>
+      <p v-if="errors.length" class="errors">
+        <span v-for="e in errors" :key="e">{{ e }}</span>
+      </p>
+      <p v-if="showParseHelp" class="parse-help">可以点『填入示例课表』看看能被识别的格式，或者用上面的快速估算。</p>
 
       <template v-if="preview.length">
         <p class="recognized">识别到 {{ recognizedCount }} 条</p>
-        <p v-if="errors.length" class="errors">
-          <span v-for="e in errors" :key="e">{{ e }}</span>
-        </p>
         <p v-if="warnings.length" class="warnings">
           <span v-for="w in warnings" :key="w">{{ w }}</span>
         </p>
@@ -210,6 +241,11 @@ function confirmImport() {
         </p>
 
         <button type="button" class="confirm-btn" @click="confirmImport">确认导入</button>
+
+        <p v-if="lastImport" class="import-ok">
+          已导入 {{ lastImport.count }} 门课程 · {{ lastImport.weeks }} 周
+          <RouterLink to="/report" class="to-report-link">→ 查看报告 →</RouterLink>
+        </p>
       </template>
     </div>
   </section>
@@ -276,6 +312,31 @@ function confirmImport() {
   background: var(--accent);
   color: var(--bg);
   cursor: pointer;
+}
+
+/* 解析 / 填入示例 并排：375px 下不挤成两行错位 */
+.btn-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 次要按钮：描边 + 透明底，只用现有变量不新增颜色，弱于主按钮 */
+.sample-btn {
+  padding: 8px 16px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+/* 解析失败兜底引导：灰字小字 */
+.parse-help {
+  color: var(--muted);
+  font-size: 0.8em;
+  margin: 0;
 }
 
 .import-error {
@@ -361,5 +422,23 @@ function confirmImport() {
 .row-error {
   color: var(--danger);
   font-size: 0.85em;
+}
+
+/* 导入成功反馈：主文字 + 可点的报告跳转链 */
+.import-ok {
+  margin: 4px 0 0;
+  color: var(--fg);
+  font-size: 0.9em;
+}
+
+.to-report-link {
+  margin-left: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.to-report-link:hover {
+  text-decoration: underline;
 }
 </style>

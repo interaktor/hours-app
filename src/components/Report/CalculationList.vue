@@ -120,33 +120,24 @@ function toggleBasis(key: string) {
   else s.add(key)
 }
 
-// —— 整块验算清单折叠（8 行信息过载，手机一屏一件事；不删内容只折叠）——
-// 桌面(>640px)默认展开、手机(<=640px)默认收起；用户手动点过后本次会话记住，不被转屏覆盖。不写 localStorage。
-const userToggled = ref(false)
-const calcOpen = ref(
-  typeof window === 'undefined' ? true : !window.matchMedia('(max-width: 640px)').matches,
-)
+// —— 整块验算清单折叠（8 行信息过载，两端默认收起，不删内容只折叠）——
+// 不按设备分默认：桌面、手机首次进入都收起，折叠头一行交代"这里有一本能查的账"。
+// 展开态只存组件内 ref，不写 localStorage，刷新回到收起态；resize 不覆盖用户选择。
+const calcOpen = ref(false)
 
 function toggleCalc() {
   calcOpen.value = !calcOpen.value
-  userToggled.value = true
 }
 
 let mql: MediaQueryList | null = null
+// matchMedia 监听只服务「依据」那一层折叠（isMobile），不碰整块 calcOpen。
 function onMediaChange(e: MediaQueryListEvent) {
   isMobile.value = e.matches
-  // 用户没手动点过时，转屏跟着切默认；点过就尊重他的选择，不被 resize 覆盖
-  if (!userToggled.value) {
-    calcOpen.value = !e.matches
-  }
 }
 
 onMounted(() => {
   mql = window.matchMedia('(max-width: 640px)')
   isMobile.value = mql.matches
-  if (!userToggled.value) {
-    calcOpen.value = !mql.matches
-  }
   mql.addEventListener('change', onMediaChange)
 })
 
@@ -158,7 +149,7 @@ onUnmounted(() => {
 <template>
   <section class="calc-list">
     <button class="calc-toggle" type="button" @click="toggleCalc">
-      {{ calcOpen ? '详细验算' : '查看详细验算' }}
+      {{ calcOpen ? '逐项验算' : '逐项验算 · 8 项，点开可拿计算器复核' }}
       <span class="caret">{{ calcOpen ? '▴' : '▾' }}</span>
     </button>
     <div v-show="calcOpen" class="calc-body">
@@ -301,7 +292,7 @@ onUnmounted(() => {
 
 .edit-trigger {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -313,7 +304,7 @@ onUnmounted(() => {
   font-style: normal;
   font-weight: 400;
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted-strong);
 }
 
@@ -368,7 +359,7 @@ onUnmounted(() => {
 .basis {
   margin-top: 4px;
   margin-left: 24px; /* 对齐到 label 之后，避开行首标记 */
-  font-size: 13px; /* 比 formula 小一号，不和主算式抢 */
+  font-size: 14px;
   color: var(--muted);
   text-align: left;
 }
@@ -376,8 +367,8 @@ onUnmounted(() => {
 /* 依据折叠小三角：固定宽度不撑开 layout；--muted 不抢 accent；展开朝上瞬时切换（无过渡） */
 .basis-toggle {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  width: 32px;
+  height: 32px;
   margin-left: 4px;
   padding: 0;
   border: none;

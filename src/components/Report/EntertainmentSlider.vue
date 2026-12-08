@@ -3,7 +3,7 @@
 // 直接绑定 state.assumptions.entertainmentHoursPerDay（§6 Assumptions 那一份，不另开 state）。
 // v-model.number 走 input 事件：拖动过程每帧全量重算，HeroNumber/HeroSubtitle/BreakdownChart/CalculationList 全页跟着变。
 // min/max/step 读 ASSUMPTION_FIELDS 单一事实来源，不写死。
-import { computed, inject } from 'vue'
+import { computed, inject, toRaw } from 'vue'
 import { APP_STATE_KEY, ASSUMPTION_FIELDS } from '../../composables/useAppState'
 import { calculateTimeBudget } from '../../utils/calculator'
 import type { TimeBudget } from '../../types'
@@ -16,18 +16,21 @@ const state = inject(APP_STATE_KEY)!
 
 const entField = ASSUMPTION_FIELDS.find((f) => f.key === 'entertainmentHoursPerDay')!
 
-// 「降到 0 能多出多少」的基准：娱乐=0 的输入固定，组件挂载时算一次缓存住，
-// 拖动时只做减法 gain = freeDaysAtZero − 当前 freeDaysEquivalent，不每帧跑第二遍 calculator（避免双倍重算）。
-// 缓存不会过期：报告页当前唯一会改 state 的就是本滑块；改其它字段必须回 /setup，
-// 返回 /report 时组件重新挂载，这里会随 init 重算。
-const freeDaysAtZero = (() => {
-  const zeroState = JSON.parse(JSON.stringify(state)) as typeof state
-  zeroState.assumptions.entertainmentHoursPerDay = 0
-  return calculateTimeBudget(zeroState).freeDaysEquivalent
-})()
+// 用 computed 响应式重算，而不是挂载时一次性缓存：验算清单可在本页原地改其它假设
+// （CalculationList.vue 写 state.assumptions[sourceField]），一次性缓存会过期，
+// 导致「多出 X 天」虚高甚至负数。140 天循环的重算成本可忽略。
+// 关键：toRaw 会退出响应式，所以 assumptions 必须经 proxy 展开（...state.assumptions）
+// 来建立依赖，再克隆成普通对象传给 calculator——既保证任何假设变化都重算，又不污染真 state。
+const freeDaysAtZero = computed(() => {
+  const raw = toRaw(state)
+  return calculateTimeBudget({
+    ...raw,
+    assumptions: { ...state.assumptions, entertainmentHoursPerDay: 0 },
+  }).freeDaysEquivalent
+})
 
 // 真实重算差值（§6.1 口径）：满负荷天被 Math.max(0) 截掉的部分不算「能多出来的时间」。
-const gainDays = computed(() => freeDaysAtZero - props.budget.freeDaysEquivalent)
+const gainDays = computed(() => freeDaysAtZero.value - props.budget.freeDaysEquivalent)
 
 // 轨道填充百分比：驱动已填充段的宽度。
 const fillPercent = computed(() => {
@@ -50,7 +53,11 @@ function fmtGain(n: number): string {
 
 <template>
   <section class="ent-slider">
-    <label class="slider-label" for="ent-slider">减少一点会怎样？</label>
+    <!-- 拖动时视线在滑块上，label 必须在滑块正上方：label 左、当前值右，同一行 -->
+    <div class="slider-label-row">
+      <label class="r-label" for="ent-slider">每天刷手机</label>
+      <span class="r-value">{{ fmt1(state.assumptions.entertainmentHoursPerDay) }} 小时</span>
+    </div>
     <input
       id="ent-slider"
       v-model.number="state.assumptions.entertainmentHoursPerDay"
@@ -62,12 +69,8 @@ function fmtGain(n: number): string {
       :style="{ '--fill': fillPercent + '%' }"
     />
 
-    <!-- 即时结果：用户在滑块这里就能看见拖动的后果，不用滚回第一屏看大数字 -->
+    <!-- 即时结果：拖动的后果就在滑块下方，不用滚回第一屏看大数字 -->
     <div class="result-lines">
-      <div class="result-line">
-        <span class="r-label">每天刷手机</span>
-        <span class="r-value">{{ fmt1(state.assumptions.entertainmentHoursPerDay) }} 小时</span>
-      </div>
       <div class="result-line">
         <span class="r-label">能自由支配</span>
         <span class="r-value">{{ fmt2(budget.freeDaysEquivalent) }} 天</span>
@@ -92,9 +95,11 @@ function fmtGain(n: number): string {
   margin: 48px auto 0;
 }
 
-.slider-label {
-  display: block;
-  color: var(--fg);
+/* 滑块正上方的 label 行：label 左、当前值右，同一行。拖动时视线就在这里 */
+.slider-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
 }
 
 /* 轨道：input 本体高度 44px 撑出触屏热区（§5.1 移动端手指拖得动），背景透明，轨道画在 runnable-track 上 */

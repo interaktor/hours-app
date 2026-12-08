@@ -4,7 +4,8 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', redirect: '/report' },
+    { path: '/', redirect: '/story' },
+    { path: '/story', component: () => import('./views/StoryView.vue') },
     { path: '/setup', component: () => import('./views/SetupView.vue') },
     { path: '/report', component: () => import('./views/ReportView.vue') },
     { path: '/settings', component: () => import('./views/SettingsView.vue') },

@@ -79,7 +79,7 @@ function doImport(text: string) {
   }
   applyState(result.state)
   error.value = ''
-  message.value = `已导入 ${result.state.courses.length} 门课程、${result.state.totalWeeksInSemester} 周`
+  message.value = `已导入 ${result.state.courses.length} 门课程 · ${result.state.totalWeeksInSemester} 周`
   setTimeout(() => router.push('/report'), 1500)
 }
 
@@ -157,7 +157,10 @@ function clearData() {
       <button type="button" class="danger" @click="clearData">清空数据</button>
     </section>
 
-    <p v-if="message" class="message">{{ message }}</p>
+    <p v-if="message" class="message">
+      {{ message }}
+      <RouterLink to="/report" class="to-report-link">→ 查看报告 →</RouterLink>
+    </p>
     <p v-if="error" class="error">{{ error }}</p>
   </main>
 </template>
@@ -283,6 +286,17 @@ button.danger:hover {
 .message {
   color: var(--fg);
   font-weight: 600;
+}
+
+.message .to-report-link {
+  margin-left: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.message .to-report-link:hover {
+  text-decoration: underline;
 }
 
 .error {

@@ -77,7 +77,8 @@ function go() {
         startPeriod: 1,
         endPeriod: form.periodsPerDay, // 0 节则不生成这一天（循环不进）
         startWeek: 1,
-        endWeek: state.totalWeeksInSemester,
+        // 给考试周留 4 周空隙：课不排进最后 4 周，否则考试周也扣上课时间。
+        endWeek: Math.max(1, state.totalWeeksInSemester - 4),
         weekParity: 'all',
       })
     }
@@ -88,6 +89,14 @@ function go() {
   state.assumptions.entertainmentHoursPerDay = form.entertainmentHours
   void router.push('/report')
 }
+
+// SetupView 的常驻 CTA 调这个：能估算时先生成虚拟课再跳，已有真实课表就直接跳报告
+function goToReport() {
+  if (canEstimate.value) go()
+  else void router.push('/report')
+}
+
+defineExpose({ goToReport })
 </script>
 
 <template>
@@ -111,7 +120,8 @@ function go() {
       />
     </div>
 
-    <button type="button" class="go-btn" @click="go">看我的时间报告 →</button>
+    <!-- 滑块手边的主 CTA：拖完直接进报告，不用滚。区块隐藏时（有真实课表）一起消失 -->
+    <button type="button" class="go-btn" @click="go()">看我的时间报告 →</button>
   </div>
 
   <p v-else class="has-real-hint">你已有真实课表数据。想重新快速估算？先到设置里清空。</p>
@@ -193,10 +203,10 @@ function go() {
   background: var(--accent);
 }
 
-/* 主按钮：这张卡片里唯一的荧光绿 */
+/* 滑块手边的主 CTA：与 SetupView 底部常驻 .cta-btn 同款，两处按钮同一视觉 */
 .go-btn {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 8px;
   padding: 12px 16px;
   font: inherit;
   font-weight: 600;

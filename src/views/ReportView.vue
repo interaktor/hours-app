@@ -47,7 +47,11 @@ const freeHoursShown = computed(
         :entertainment="activeState.assumptions.entertainmentHoursPerDay"
       />
       <EntertainmentSlider :budget="budget" />
-      <HeroSubtitle :total-days="budget.totalDaysInSemester" :free-days="freeDays" />
+      <HeroSubtitle
+        :total-days="budget.totalDaysInSemester"
+        :free-days="freeDays"
+        :entertainment-hours="activeState.assumptions.entertainmentHoursPerDay"
+      />
     </section>
 
     <!-- 第 4 位：时间去向条形图，滚动到第一屏下方 -->

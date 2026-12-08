@@ -1,5 +1,34 @@
-# Vue 3 + TypeScript + Vite
+# 还剩 · 时间体检
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+把课表算成「时间体检报告」的纯前端单文件网页：粘贴课表或拖四个滑块，算出这一学期你**真正能自由支配多少天**。
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+线上体验：<https://daysleft.traesite.cn/>（打开即示例报告，不用注册）
+
+## 产品
+
+- **落地故事页**：封面（一句话问句 + 开始）→ 学期总天数 → 能自由支配的天数 → 刷手机归零能多拿回几天 → 详细报告
+- **详细报告**：大数字 + 口径小字 + 堆叠条形图 + 逐项验算清单（8 项公式可拿计算器核对）+ 娱乐滑块推演
+- **输入三条路**：10 秒快速估算（4 个滑块）/ 粘贴课表解析（支持单双周、周次区间）/ 手动录课 + 周类型
+- **数据管理**：localStorage 本地存储，导出 / 导入 JSON；示例数据不污染存档
+
+## 计算口径
+
+计算引擎是纯函数（`src/utils/calculator.ts`，不读写 localStorage、不读当前时间），逐日模拟整个学期：睡眠 / 上课 / 通勤 / 吃饭 / 娱乐 / 复习逐项扣除，满负荷的天截断为 0 且回补量单独列一行，保证全表可平。
+
+示例锚点（140 天学期）：自由时间 **55.09 天**；娱乐归零后 **72.59 天**；差值 **17.5 天**。
+
+## 技术栈
+
+Vue 3 + TypeScript + Vite，`vite-plugin-singlefile` 打成单文件 HTML（约 193 KB，0 外部请求，断网可开）。
+
+## 本地开发
+
+```bash
+npm install
+npm run dev      # 开发服务器
+npm run build    # 产物 dist/index.html（单文件，含 vue-tsc 类型检查）
+```
+
+## 背景
+
+TRAE AI 全国大学生创造力大赛 · 校园生活赛道作品，全程用 TRAE 开发。
